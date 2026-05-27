@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>PSYCHO</title>
+    <link rel="icon" href="doxbin.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="doxbin.png">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        body {
+            background-color: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #container.blurred img {
+            filter: blur(18px);
+            transform: scale(1.05);
+        }
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            transition: filter 0.5s ease, transform 0.5s ease;
+        }
+        #overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: clamp(1.2rem, 4vw, 2.2rem);
+            letter-spacing: 0.1em;
+            text-transform: none;
+            text-align: center;
+            cursor: pointer;
+            z-index: 9999;
+            user-select: none;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        #overlay span {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+
+        .doxbin-side {
+            position: fixed;
+            top: 50%;
+            height: auto;
+            max-height: 92vh;
+            width: auto;
+            max-width: 48vw;
+            transform: translateY(-50%);
+            opacity: 0.95;
+            pointer-events: none;
+            z-index: 1;
+            display: none;
+        }
+
+        #doxbin-left {
+            left: 8vw;
+        }
+
+        #doxbin-right {
+            right: 8vw;
+        }
+
+        #ip-display {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            color: white;
+            font-family: monospace;
+            font-size: 1.6rem;
+            background: transparent;
+            padding: 40px 20px;
+            border-radius: 0;
+            z-index: 3;
+            display: none;
+            overflow-y: hidden;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            border: none;
+            line-height: 2;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #ip-display::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            background: transparent;
+        }
+
+        .info-line {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            white-space: pre-wrap;
+            margin: 0;
+            padding: 0.5rem 0;
+        }
+
+        .info-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .psycho-label {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+            color: #ff1c1c;
+            font-family: 'Creepster', 'Chiller', 'Garamond', serif;
+            font-size: 2.8rem;
+            letter-spacing: 0.35rem;
+            text-transform: uppercase;
+            pointer-events: none;
+            text-shadow:
+                0 0 10px rgba(255, 28, 28, 0.9),
+                0 0 20px rgba(255, 0, 0, 0.6),
+                0 0 35px rgba(255, 0, 0, 0.4);
+            position: relative;
+            padding-top: 1rem;
+            transform-origin: center;
+            transform: skewX(-10deg) translateY(12px);
+        }
+
+        .psycho-label.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div id="container" class="blurred">
+        <img src="PSYCHO.gif" alt="PSYCHO" draggable="false">
+        <div id="overlay"><span>click to enter...</span></div>
+    </div>
+    <audio id="bg-audio" src="idiot.mp3" loop preload="auto" playsinline></audio>
+    <img id="doxbin-left" class="doxbin-side" src="doxbin.png" alt="Doxbin">
+    <img id="doxbin-right" class="doxbin-side" src="doxbin.png" alt="Doxbin">
+    <div id="ip-display"></div>
+    <script>
+        const audio = document.getElementById('bg-audio');
+        const overlay = document.getElementById('overlay');
+        const container = document.getElementById('container');
+        const ipDisplay = document.getElementById('ip-display');
+        const doxbinImages = document.querySelectorAll('.doxbin-side');
+
+        overlay.addEventListener('click', () => {
+            container.classList.remove('blurred');
+            overlay.style.display = 'none';
+            doxbinImages.forEach(img => img.style.display = 'block');
+            audio.play().catch(() => {
+                // L'utilisateur a d�j� cliqu�, �a devrait d�marrer.
+            });
+
+            // Fetch and display the IP with detailed information
+            fetch('http://localhost:8001/get-ip')
+                .then(response => {
+                    if (!response.ok) throw new Error('Network error');
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data.ip) throw new Error('IP unavailable');
+                    
+                    // Convert IP to decimal
+                    let decimal = 0;
+                    if (data.ip) {
+                        const octets = data.ip.split('.').map(Number);
+                        if (octets.length === 4) {
+                            decimal = (octets[0] << 24) + (octets[1] << 16) + (octets[2] << 8) + octets[3];
+                        }
+                    }
+                    
+                    // Extract latitude and longitude from loc
+                    let latitude = 'N/A';
+                    let longitude = 'N/A';
+                    if (data.loc) {
+                        const locParts = data.loc.split(',');
+                        if (locParts.length === 2) {
+                            latitude = locParts[0];
+                            longitude = locParts[1];
+                        }
+                    }
+                    
+                    // Mask function
+                    const mask = (str) => {
+                        if (typeof str !== 'string') return '';
+                        return str.replace(/./g, '*');
+                    };
+                    
+                    const lines = [
+                        `IP: ${data.ip || 'N/A'}`,
+                        `Decimal: ${decimal || 'N/A'}`,
+                        `Hostname: ${data.hostname || 'N/A'}`,
+                        `ASN: ${data.org ? data.org.split(' ')[0] : 'N/A'}`,
+                        `Operator: ${data.org || 'N/A'}`,
+                        `Country: ${data.country || 'N/A'}`,
+                        `Region/State: ${mask(data.region || 'N/A')}`,
+                        `City: ${mask(data.city || 'N/A')}`,
+                        `Latitude: ${latitude}`,
+                        `Longitude: ${longitude}`
+                    ];
+                    
+                    ipDisplay.innerHTML = '';
+                    ipDisplay.style.display = 'block';
+                    lines.forEach((text, index) => {
+                        const line = document.createElement('div');
+                        line.className = 'info-line';
+                        line.textContent = text;
+                        ipDisplay.appendChild(line);
+                        window.setTimeout(() => {
+                            line.classList.add('visible');
+                        }, index * 120 + 50);
+                    });
+                    
+                    const psychoLabel = document.createElement('div');
+                    psychoLabel.className = 'psycho-label';
+                    psychoLabel.textContent = 'PSYCHO.exe';
+                    ipDisplay.appendChild(psychoLabel);
+                    window.setTimeout(() => {
+                        psychoLabel.classList.add('visible');
+                    }, lines.length * 120 + 250);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    ipDisplay.innerHTML = 'Unable to retrieve information<br>Error: ' + error.message;
+                    ipDisplay.style.display = 'block';
+                });
+        });
+
+        // Disable right-click and devtools
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            // Block F12
+            if (e.key === 'F12' || e.keyCode === 123) {
+                e.preventDefault();
+                return false;
+            }
+            // Block Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C
+            if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C' || e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67)) {
+                e.preventDefault();
+                return false;
+            }
+            // Block Ctrl+U
+            if (e.ctrlKey && e.key.toLowerCase() === 'u') {
+                e.preventDefault();
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>
